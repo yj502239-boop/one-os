@@ -115,11 +115,12 @@ export function createAccountingRouter(emit: EventEmitter): Router {
            VALUES ($1, $2, COALESCE($3::date, CURRENT_DATE), $4, $5, 'draft', $6, $7, $8) RETURNING *`,
           [ctx.companyId, number, body.entry_date ?? null, body.description, body.reference ?? null, debit, credit, ctx.userId],
         );
+        if (!created) throw badRequest('Failed to create journal entry');
         for (const l of body.lines) {
           await one(
             c,
             `INSERT INTO journal_lines (company_id, journal_id, account_id, description, debit, credit) VALUES ($1, $2, $3, $4, $5, $6)`,
-            [ctx.companyId, created.id, l.account_id, l.description ?? body.description, r2(l.debit), r2(l.credit)],
+            [ctx.companyId, created.id, l.account_id, l.description ?? body.description, r2(l.debit ?? 0), r2(l.credit ?? 0)],
           );
         }
         await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'journal.created', entity: 'journals', entityId: String(created.id), summary: `Journal ${number} created (${debit})` });
@@ -142,7 +143,8 @@ export function createAccountingRouter(emit: EventEmitter): Router {
         const lines = await many(c, `SELECT 1 FROM journal_lines WHERE journal_id = $1 AND company_id = $2`, [req.params.id, ctx.companyId]);
         if (lines.length < 2) throw badRequest('Journal entry needs at least two lines');
         const updated = await one(c, `UPDATE journals SET status = 'posted', updated_at = now() WHERE id = $1 AND company_id = $2 RETURNING *`, [req.params.id, ctx.companyId]);
-        await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'journal.posted', entity: 'journals', entityId: String(req.params.id), summary: `Journal ${row.number} posted` });
+        if (!updated) throw notFound('Journal entry not found');
+        await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'journal.posted', entity: 'journals', entityId: String(req.params.id), summary: `Journal ${String(row.number)} posted` });
         return updated;
       });
       await emit(ctx.companyId as string, 'journal.posted', journal, ctx);

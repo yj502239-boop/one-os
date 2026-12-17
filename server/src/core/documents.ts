@@ -211,7 +211,7 @@ export function buildLineDocRouter(cfg: LineDocConfig, emit?: EventEmitter): Rou
   const router = Router();
   router.use(requireAuth(), requireCompany());
 
-  const guard = (req: Parameters<typeof Router.get>[1] extends never ? never : import('express').Request, perm: string): AuthContext => {
+  const guard = (req: import('express').Request, perm: string): AuthContext => {
     const ctx = req.auth as AuthContext;
     if (!ctx.companyId) throw forbidden('Company workspace required');
     if (!ctx.permissions.has(perm)) throw forbidden();
