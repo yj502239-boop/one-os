@@ -53,10 +53,11 @@ function DocModal({
   const { can } = useAuth();
   const toast = useToast();
   const canWrite = can(`${cfg.module}:write`);
-  const isNew = docId === 'new';
 
+  const [currentId, setCurrentId] = useState<string>(docId);
+  const isNew = currentId === 'new';
   const [doc, setDoc] = useState<DocDetail | null>(null);
-  const [loading, setLoading] = useState(!isNew);
+  const [loading, setLoading] = useState(docId !== 'new');
   const [err, setErr] = useState<string | null>(null);
   const [header, setHeader] = useState<HeaderValues>(() => {
     const h: HeaderValues = { partner: '', currency: 'USD', notes: '' };
@@ -86,11 +87,11 @@ function DocModal({
   };
 
   const load = useCallback(async () => {
-    if (isNew) return;
+    if (currentId === 'new') return;
     setLoading(true);
     setErr(null);
     try {
-      const d = await apiGet<DocDetail>(`${cfg.endpoint}/${docId}`);
+      const d = await apiGet<DocDetail>(`${cfg.endpoint}/${currentId}`);
       applyDoc(d);
     } catch (e) {
       setErr(errorMessage(e));
@@ -98,7 +99,7 @@ function DocModal({
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cfg.endpoint, docId, isNew]);
+  }, [cfg.endpoint, currentId]);
 
   useEffect(() => {
     void load();
@@ -163,16 +164,15 @@ function DocModal({
         toast.ok(`${cfg.singular} created`);
         onChanged();
         if (created && created.id) {
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          // Switch the modal into viewing the newly created record.
-          applyDoc(created);
+          // The id change triggers load(), switching the modal into viewing the created record.
+          setCurrentId(String(created.id));
         } else {
           onClose();
         }
       } else {
-        const updated = await apiPatch<DocDetail>(`${cfg.endpoint}/${String(doc?.id)}`, payload);
+        await apiPatch<DocDetail>(`${cfg.endpoint}/${String(doc?.id)}`, payload);
         toast.ok(`${cfg.singular} updated`);
-        if (updated && updated.id) applyDoc(updated); else await load();
+        await load();
         onChanged();
       }
     } catch (e) {
@@ -423,7 +423,7 @@ function DocModal({
               <div className="doc-meta grid-3">
                 <div>
                   <span className="muted small">{cfg.partnerLabel}</span>
-                  <div>{String(doc[`${cfg.partnerRef === 'customers' ? 'customer' : 'vendor'}_name`] ?? partnerLookup[String(doc[cfg.partnerField] ?? '')] ?? '—')}</div>
+                  <div>{String(doc.partner_name ?? partnerLookup[String(doc[cfg.partnerField] ?? '')] ?? '—')}</div>
                 </div>
                 {cfg.dateFields.map((df) => (
                   <div key={df.key}>
@@ -557,7 +557,6 @@ export default function DocPage({ cfg, extra }: { cfg: DocUiConfig; extra?: Reac
 
   const pageStart = total === 0 ? 0 : offset + 1;
   const pageEnd = Math.min(offset + PAGE_SIZE, total);
-  const partnerKey = `${cfg.partnerRef === 'customers' ? 'customer' : 'vendor'}_name`;
 
   return (
     <>
@@ -618,7 +617,7 @@ export default function DocPage({ cfg, extra }: { cfg: DocUiConfig; extra?: Reac
                     return (
                       <tr key={String(row.id)}>
                         <td><strong>{String(row.number ?? '—')}</strong></td>
-                        <td>{String(row[partnerKey] ?? labels[cfg.partnerRef]?.[String(row[cfg.partnerField] ?? '')] ?? '—')}</td>
+                        <td>{String(row.partner_name ?? labels[cfg.partnerRef]?.[String(row[cfg.partnerField] ?? '')] ?? '—')}</td>
                         <td>{STATUS_BADGE_ONLY && st ? <Badge tone={statusTone(st)} dot>{humanize(st)}</Badge> : '—'}</td>
                         <td>{row[cfg.dateFields[0]?.key ?? ''] ? fmtDate(row[cfg.dateFields[0].key]) : '—'}</td>
                         {cfg.balance && <td className="num">{row.balance_due !== undefined && row.balance_due !== null ? fmtMoney(Number(row.balance_due), String(row.currency ?? 'USD')) : '—'}</td>}
