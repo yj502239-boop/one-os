@@ -64,7 +64,7 @@ async function seedDemoData(c: PoolClient, companyId: string): Promise<void> {
       );
       await c.query(
         `INSERT INTO stock_movements (company_id, product_id, warehouse_id, type, quantity, reference, notes)
-         VALUES ($1, $2, $3, 'opening', $4, 'SEED', 'Opening stock balance')`,
+         VALUES ($1, $2, $3, 'in', $4, 'SEED', 'Opening stock balance')`,
         [companyId, pid, warehouseId, qty],
       );
     } else if (type === 'good' && warehouseId) {
