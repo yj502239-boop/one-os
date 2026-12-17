@@ -29,14 +29,16 @@ const dateRange = z.object({
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function checkBalance(lines: z.infer<typeof lineSchema>[]): { debit: number; credit: number } {
+function checkBalance(lines: { account_id: string; description?: string; debit?: number; credit?: number }[]): { debit: number; credit: number } {
   let debit = 0;
   let credit = 0;
   for (const l of lines) {
-    if (l.debit > 0 && l.credit > 0) throw badRequest('A journal line cannot have both a debit and a credit');
-    if (l.debit === 0 && l.credit === 0) throw badRequest('Each journal line needs a debit or a credit');
-    debit += l.debit;
-    credit += l.credit;
+    const d = l.debit ?? 0;
+    const c = l.credit ?? 0;
+    if (d > 0 && c > 0) throw badRequest('A journal line cannot have both a debit and a credit');
+    if (d === 0 && c === 0) throw badRequest('Each journal line needs a debit or a credit');
+    debit += d;
+    credit += c;
   }
   debit = r2(debit);
   credit = r2(credit);
