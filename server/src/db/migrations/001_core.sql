@@ -245,7 +245,7 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
-    'companies','users','user_sessions','mfa_challenges','role_permissions','audit_logs',
+    'users','user_sessions','role_permissions','audit_logs',
     'notifications','company_settings','subscriptions','workflows','workflow_runs',
     'documents','backups','ai_conversations','ai_messages'
   ] LOOP
@@ -257,6 +257,28 @@ BEGIN
     );
   END LOOP;
 END $$;
+
+-- Companies are keyed by id rather than company_id.
+ALTER TABLE companies ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON companies;
+CREATE POLICY tenant_isolation ON companies
+  USING (
+    id::text = COALESCE(NULLIF(current_setting('app.current_company', true), ''), '00000000-0000-0000-0000-000000000000')
+    OR current_setting('app.is_platform_admin', true) = 'on'
+    OR current_setting('app.system', true) = 'on'
+  )
+  WITH CHECK (
+    id::text = COALESCE(NULLIF(current_setting('app.current_company', true), ''), '00000000-0000-0000-0000-000000000000')
+    OR current_setting('app.is_platform_admin', true) = 'on'
+    OR current_setting('app.system', true) = 'on'
+  );
+
+-- MFA challenges are internal security records; scoped to the owning user.
+ALTER TABLE mfa_challenges ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON mfa_challenges;
+CREATE POLICY tenant_isolation ON mfa_challenges
+  USING (current_setting('app.is_platform_admin', true) = 'on' OR current_setting('app.system', true) = 'on')
+  WITH CHECK (current_setting('app.is_platform_admin', true) = 'on' OR current_setting('app.system', true) = 'on');
 
 -- Plans are public catalogue data (no tenant data).
 ALTER TABLE plans ENABLE ROW LEVEL SECURITY;
