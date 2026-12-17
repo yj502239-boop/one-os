@@ -93,18 +93,18 @@ async function seedDemoData(c: PoolClient, companyId: string): Promise<void> {
 
   // A couple of CRM records + projects/tasks so every module has something to show.
   await c.query(
-    `INSERT INTO leads (company_id, name, company_name, email, phone, source, status, estimated_value, notes)
+    `INSERT INTO leads (company_id, name, company_name, email, phone, source, stage, estimated_value, notes)
      VALUES ($1, 'Jordan Blake', 'Nimbus Logistics', 'jordan@nimbus.example', '+1 555 0199', 'website', 'new', 12500, 'Requested ERP demo')`,
     [companyId],
   );
   await c.query(
-    `INSERT INTO deals (company_id, customer_id, title, stage, amount, expected_close_date, probability)
+    `INSERT INTO deals (company_id, customer_id, title, stage, amount, expected_close, probability)
      VALUES ($1, $2, 'Nimbus Logistics ERP rollout', 'proposal', 12500, CURRENT_DATE + INTERVAL '21 days', 60)`,
     [companyId, customerIds[1]],
   );
   const project = await c.query<{ id: string }>(
-    `INSERT INTO projects (company_id, name, description, status, start_date, end_date, budget)
-     VALUES ($1, 'ERP Implementation — Acme', 'Phase 1 rollout of finance and inventory modules', 'active', CURRENT_DATE, CURRENT_DATE + INTERVAL '60 days', 24000)
+    `INSERT INTO projects (company_id, code, name, description, status, start_date, end_date, budget)
+     VALUES ($1, 'PRJ-0001', 'ERP Implementation — Acme', 'Phase 1 rollout of finance and inventory modules', 'active', CURRENT_DATE, CURRENT_DATE + INTERVAL '60 days', 24000)
      RETURNING id`,
     [companyId],
   );
@@ -115,7 +115,7 @@ async function seedDemoData(c: PoolClient, companyId: string): Promise<void> {
   );
   await c.query(
     `INSERT INTO tasks (company_id, project_id, title, status, priority, due_date)
-     VALUES ($1, $2, 'Import product catalogue', 'pending', 'medium', CURRENT_DATE + INTERVAL '10 days')`,
+     VALUES ($1, $2, 'Import product catalogue', 'todo', 'medium', CURRENT_DATE + INTERVAL '10 days')`,
     [companyId, project.rows[0].id],
   );
 }
