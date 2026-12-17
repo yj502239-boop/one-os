@@ -94,6 +94,7 @@ export function createHrRouter(emit: EventEmitter): Router {
         });
         return updated;
       });
+      if (!result) throw notFound('Leave request not found');
       await emit(ctx.companyId as string, 'leave.decided', result, ctx);
       res.json(result);
     }),

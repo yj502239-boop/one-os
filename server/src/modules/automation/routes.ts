@@ -68,6 +68,7 @@ export function createAutomationRouter(): Router {
          VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8) RETURNING *`,
         [ctx.companyId, body.name, body.description ?? null, body.trigger_event, JSON.stringify(body.conditions ?? []), JSON.stringify(body.actions), body.is_active ?? true, ctx.userId],
       );
+      if (!created) throw badRequest('Failed to create workflow');
       await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'workflow.created', entity: 'workflows', entityId: String(created.id), summary: `Workflow "${body.name}" created` });
       return created;
     });

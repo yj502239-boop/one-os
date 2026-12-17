@@ -104,6 +104,7 @@ export function createPayrollRouter(emit: EventEmitter): Router {
            VALUES ($1, $2, $3, 'draft', $4, $5, $6, $7, $8) RETURNING *`,
           [ctx.companyId, body.period_year, body.period_month, slips.length, r2(totalGross), r2(totalDed), r2(totalNet), ctx.userId],
         );
+        if (!run) throw badRequest('Failed to create payroll run');
         for (const s of slips) {
           await one(
             c,
@@ -120,6 +121,7 @@ export function createPayrollRouter(emit: EventEmitter): Router {
         });
         return run;
       });
+      if (!created) throw badRequest('Failed to create payroll run');
       await emit(ctx.companyId as string, 'payroll.generated', created, ctx);
       res.status(201).json(created);
     }),
@@ -138,6 +140,7 @@ export function createPayrollRouter(emit: EventEmitter): Router {
         await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'payroll.approved', entity: 'payroll_runs', entityId: String(req.params.id), summary: 'Payroll run approved' });
         return updated;
       });
+      if (!run) throw notFound('Payroll run not found');
       await emit(ctx.companyId as string, 'payroll.approved', run, ctx);
       res.json(run);
     }),
@@ -164,6 +167,7 @@ export function createPayrollRouter(emit: EventEmitter): Router {
         await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'payroll.paid', entity: 'payroll_runs', entityId: String(req.params.id), summary: 'Payroll run marked paid' });
         return updated;
       });
+      if (!run) throw notFound('Payroll run not found');
       await emit(ctx.companyId as string, 'payroll.paid', run, ctx);
       res.json(run);
     }),

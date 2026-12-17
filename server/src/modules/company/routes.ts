@@ -221,7 +221,7 @@ export function createCompanyRouter(): Router {
     const ctx = ctxOf(req);
     if (!ctx.permissions.has('users:write')) throw forbidden();
     const role = req.params.role as Role;
-    if (!TENANT_ROLES.includes(role)) throw badRequest('Unknown role');
+    if (!(TENANT_ROLES as readonly string[]).includes(role)) throw badRequest('Unknown role');
     if (role === 'company_owner') throw badRequest('The company owner role always keeps all permissions');
     const body = validate(roleSchema, req.body ?? {});
     const valid = new Set(allPermissions().filter((p) => !p.startsWith('platform:')));

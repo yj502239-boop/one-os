@@ -63,6 +63,7 @@ export function createNotificationsRouter(): Router {
           `INSERT INTO notifications (company_id, user_id, type, title, body, link) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
           [ctx.companyId, body.user_id ?? null, body.type ?? 'info', body.title, body.body ?? null, body.link ?? null],
         );
+        if (!row) throw notFound('Failed to create notification');
         await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'notification.sent', entity: 'notifications', entityId: String(row.id), summary: `Notification "${body.title}" sent` });
         return row;
       });

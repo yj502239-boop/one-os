@@ -80,6 +80,7 @@ export function createDocumentsRouter(): Router {
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
             [ctx.companyId, body.name, body.category, body.mime_type ?? 'application/octet-stream', buffer.length, key, body.entity_type ?? null, body.entity_id ?? null, body.tags ?? [], ctx.userId],
           );
+          if (!created) throw badRequest('Failed to store document');
           await writeAudit(c, { companyId: ctx.companyId, userId: ctx.userId, userEmail: ctx.email, action: 'document.uploaded', entity: 'documents', entityId: String(created.id), summary: `Document "${body.name}" uploaded (${buffer.length} bytes)` });
           return created;
         });
